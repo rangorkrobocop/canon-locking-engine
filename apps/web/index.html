@@ -3,101 +3,190 @@
 <head>
   <meta charset="utf-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1" />
-  <title>Canon Engine — Author Continuity Workbench</title>
+  <title>Canon Engine — Continuity Workbench</title>
   <link rel="stylesheet" href="styles.css" />
 </head>
 <body>
-  <header class="topbar">
-    <div class="brand-group">
-      <span class="brand">CANON ENGINE</span>
-      <span class="subbrand">Wedge A Continuity Workbench</span>
+  <div class="app-shell">
+    <!-- LEFT SIDEBAR -->
+    <aside class="sidebar">
+      <div class="workspace-header">
+        <div class="workspace-logo">C</div>
+        <select id="series-select" class="workspace-select" aria-label="Select Series"></select>
+      </div>
+
+      <div class="search-wrap">
+        <input id="search-input" type="text" placeholder="Search facts, entities…" />
+        <span class="kbd">⌘K</span>
+      </div>
+
+      <nav class="nav-list">
+        <button class="nav-item active" data-view="overview">
+          <span class="nav-label">Overview</span>
+        </button>
+        <button class="nav-item" data-view="approvals">
+          <span class="nav-label">Approvals</span>
+          <span id="nav-count-approvals" class="nav-count">0</span>
+        </button>
+        <button class="nav-item" data-view="conflicts">
+          <span class="nav-label">Conflicts</span>
+          <span id="nav-count-conflicts" class="nav-count">0</span>
+        </button>
+        <button class="nav-item" data-view="knowledge">
+          <span class="nav-label">Knowledge</span>
+          <span id="nav-count-knowledge" class="nav-count">0</span>
+        </button>
+        <button class="nav-item" data-view="ingest">
+          <span class="nav-label">Ingest Books 1..N</span>
+        </button>
+        <button class="nav-item" data-view="audit">
+          <span class="nav-label">Audit Draft (N+1)</span>
+        </button>
+
+        <div class="nav-section">World &amp; Schema</div>
+        <button class="nav-item" data-view="fragments">
+          <span class="nav-label">Fragments</span>
+          <span id="nav-count-fragments" class="nav-count">0</span>
+        </button>
+        <button class="nav-item" data-view="schemas">
+          <span class="nav-label">Series Schemas</span>
+        </button>
+      </nav>
+
+      <div class="sidebar-footer">
+        <div class="footer-status">
+          <span class="status-dot"></span>
+          <span id="health-badge">Connecting…</span>
+        </div>
+      </div>
+    </aside>
+
+    <!-- MAIN CONTENT -->
+    <div class="main-wrap">
+      <header class="topbar">
+        <div id="breadcrumb" class="breadcrumb">Overview</div>
+        <div class="topbar-actions">
+          <button id="export-btn" class="btn-outline">Export .md</button>
+          <button id="new-series-toggle" class="btn-primary">+ New series</button>
+        </div>
+      </header>
+
+      <section id="new-series-drawer" class="drawer hidden">
+        <div class="drawer-inner">
+          <input id="new-series-id" type="text" placeholder="Series slug (e.g. glass-meridian)" />
+          <input id="new-series-title" type="text" placeholder="Series Title (e.g. The Glass Meridian)" />
+          <input id="new-series-volumes" type="number" min="1" value="2" title="Planned Volumes (N)" />
+          <button id="create-series-btn" class="btn-primary">Create</button>
+          <button id="cancel-series-btn" class="btn-outline">Cancel</button>
+        </div>
+      </section>
+
+      <main class="content">
+        <!-- VIEW: OVERVIEW -->
+        <section id="view-overview" class="view active">
+          <div class="page-head">
+            <h1 id="overview-title">Canon Bible</h1>
+            <p id="overview-sub" class="subtitle">Authoritative state across Series Schema, World Package, and Adopted Literature.</p>
+            <div id="overview-metrics" class="metrics-strip"></div>
+          </div>
+          <div class="subtabs">
+            <button class="subtab active" data-filter="ALL">All facts</button>
+            <button class="subtab" data-filter="P">Pending [P]</button>
+            <button class="subtab" data-filter="C">Established [C]</button>
+          </div>
+          <div id="overview-list"></div>
+        </section>
+
+        <!-- VIEW: APPROVALS -->
+        <section id="view-approvals" class="view">
+          <div class="page-head">
+            <h1>Approvals</h1>
+            <p class="subtitle">Extracted [P] candidates never promote silently. Review verbatim quotes and approve into [C] canon.</p>
+          </div>
+          <div id="approvals-list"></div>
+        </section>
+
+        <!-- VIEW: CONFLICTS -->
+        <section id="view-conflicts" class="view">
+          <div class="page-head">
+            <h1>Conflicts</h1>
+            <p class="subtitle">Continuity violations, timeline regressions, and epistemic leaks flagged for human resolution.</p>
+          </div>
+          <div id="conflicts-list"></div>
+        </section>
+
+        <!-- VIEW: KNOWLEDGE -->
+        <section id="view-knowledge" class="view">
+          <div class="page-head">
+            <h1>Epistemic Knowledge (K / B / I / U)</h1>
+            <p class="subtitle">Tracks what each character knows, infers, or is unaware of across volumes and chapters.</p>
+          </div>
+          <div id="knowledge-list"></div>
+        </section>
+
+        <!-- VIEW: INGEST -->
+        <section id="view-ingest" class="view">
+          <div class="page-head">
+            <h1>Ingest Books 1..N</h1>
+            <p class="subtitle">Upload a <code>.txt</code> / <code>.md</code> chapter or paste prose to extract [P] candidates with SHA-256 provenance.</p>
+          </div>
+          <div class="form-card">
+            <div class="form-grid">
+              <label>Artifact ID <input id="ingest-artifact" type="text" value="book1_ch1" /></label>
+              <label>Volume # <input id="ingest-vol" type="number" min="1" value="1" /></label>
+              <label>Chapter # <input id="ingest-ch" type="number" min="1" value="1" /></label>
+              <label>Upload File <input id="ingest-file" type="file" accept=".txt,.md" /></label>
+            </div>
+            <textarea id="ingest-text" rows="9" placeholder="Day 100. Alice was born in 1990 and Alice lived in Boston. Alice did not know the vault key."></textarea>
+            <div class="form-actions">
+              <button id="ingest-btn" class="btn-primary">Extract [P] Candidates</button>
+              <span id="ingest-status" class="subtitle"></span>
+            </div>
+          </div>
+        </section>
+
+        <!-- VIEW: AUDIT -->
+        <section id="view-audit" class="view">
+          <div class="page-head">
+            <h1>Audit Draft (Book N+1)</h1>
+            <p class="subtitle">Non-mutating dry-run continuity diff (<code>simulate=true</code>) against established [C] canon.</p>
+          </div>
+          <div class="form-card">
+            <div class="form-grid">
+              <label>Draft ID <input id="audit-artifact" type="text" value="book2_ch1_draft" /></label>
+              <label>Volume # <input id="audit-vol" type="number" min="1" value="2" /></label>
+              <label>Chapter # <input id="audit-ch" type="number" min="1" value="1" /></label>
+              <label>Upload File <input id="audit-file" type="file" accept=".txt,.md" /></label>
+            </div>
+            <textarea id="audit-text" rows="9" placeholder="Day 50. Alice was born in 1992. Alice knew the vault key."></textarea>
+            <div class="form-actions">
+              <button id="audit-btn" class="btn-primary">Run Dry-Run Audit</button>
+              <span id="audit-status" class="subtitle"></span>
+            </div>
+          </div>
+          <div id="audit-results"></div>
+        </section>
+
+        <!-- VIEW: FRAGMENTS -->
+        <section id="view-fragments" class="view">
+          <div class="page-head">
+            <h1>Extracted Fragments</h1>
+            <p class="subtitle">Immutable verbatim source spans with line offsets and SHA-256 content hashes.</p>
+          </div>
+          <div id="fragments-list"></div>
+        </section>
+
+        <!-- VIEW: SCHEMAS -->
+        <section id="view-schemas" class="view">
+          <div class="page-head">
+            <h1>Series Schemas</h1>
+            <p class="subtitle">Configurable world rules and enduring constraints served by <code>schema-registry</code>.</p>
+          </div>
+          <div id="schemas-list"></div>
+        </section>
+      </main>
     </div>
-    <div class="controls-group">
-      <select id="series-select"></select>
-      <button id="new-series-toggle" class="btn-secondary">+ New Series</button>
-      <button id="export-btn" class="btn-secondary">Export .md</button>
-      <span id="health-badge" class="badge">Connecting…</span>
-    </div>
-  </header>
-
-  <section id="new-series-drawer" class="drawer hidden">
-    <div class="drawer-inner">
-      <input id="new-series-id" type="text" placeholder="Series slug (e.g. glass-meridian)" />
-      <input id="new-series-title" type="text" placeholder="Series Title (e.g. The Glass Meridian)" />
-      <input id="new-series-volumes" type="number" min="1" value="2" title="Planned Volumes (N)" />
-      <button id="create-series-btn">Create Series</button>
-      <button id="cancel-series-btn" class="btn-secondary">Cancel</button>
-    </div>
-  </section>
-
-  <nav class="tabs">
-    <button class="tab active" data-tab="bible">1. Canon Bible</button>
-    <button class="tab" data-tab="ingest">2. Ingest Books 1..N</button>
-    <button class="tab" data-tab="audit">3. Audit Draft (Book N+1)</button>
-  </nav>
-
-  <main class="container">
-    <!-- TAB 1: CANON BIBLE -->
-    <section id="tab-bible" class="tab-panel active">
-      <div class="panel-header">
-        <div>
-          <h2 id="bible-title">Unified Canonical Reference Bible</h2>
-          <p id="bible-meta" class="muted">Select or create a series to inspect canonical facts.</p>
-        </div>
-        <button id="refresh-bible-btn" class="btn-secondary">Refresh</button>
-      </div>
-
-      <div class="card">
-        <h3>Canonical Facts &amp; Proposed Candidates</h3>
-        <div id="facts-container" class="empty">No facts yet.</div>
-      </div>
-
-      <div class="card">
-        <h3>Epistemic Knowledge Snapshots (K / B / I / U)</h3>
-        <div id="snapshots-container" class="empty">No knowledge snapshots yet.</div>
-      </div>
-    </section>
-
-    <!-- TAB 2: INGEST BOOKS 1..N -->
-    <section id="tab-ingest" class="tab-panel">
-      <div class="card">
-        <h2>Ingest Existing Books (1..N)</h2>
-        <p class="muted">Upload a <code>.txt</code> / <code>.md</code> chapter or paste prose below. Extracted facts enter as <code>[P]</code> Proposed candidates with verbatim quote provenance.</p>
-        <div class="form-grid">
-          <label>Artifact ID <input id="ingest-artifact" type="text" value="book1_ch1" /></label>
-          <label>Volume # <input id="ingest-vol" type="number" min="1" value="1" /></label>
-          <label>Chapter # <input id="ingest-ch" type="number" min="1" value="1" /></label>
-          <label>Upload File <input id="ingest-file" type="file" accept=".txt,.md" /></label>
-        </div>
-        <textarea id="ingest-text" rows="10" placeholder="Paste Book 1..N prose here (e.g. 'Day 100. Alice was born in 1990 and lived in Boston. Alice did not know the vault key.')"></textarea>
-        <div class="actions">
-          <button id="ingest-btn">Extract [P] Candidates</button>
-          <span id="ingest-status" class="muted"></span>
-        </div>
-      </div>
-    </section>
-
-    <!-- TAB 3: AUDIT DRAFT -->
-    <section id="tab-audit" class="tab-panel">
-      <div class="card">
-        <h2>Audit New Draft (Book N+1) — Dry-Run</h2>
-        <p class="muted">Runs a non-mutating continuity diff (<code>simulate=true</code>) against established <code>[C]</code> canon, timeline monotonicity, and <code>K/B/I/U</code> knowledge boundaries.</p>
-        <div class="form-grid">
-          <label>Draft ID <input id="audit-artifact" type="text" value="book2_ch1_draft" /></label>
-          <label>Volume # <input id="audit-vol" type="number" min="1" value="2" /></label>
-          <label>Chapter # <input id="audit-ch" type="number" min="1" value="1" /></label>
-          <label>Upload File <input id="audit-file" type="file" accept=".txt,.md" /></label>
-        </div>
-        <textarea id="audit-text" rows="10" placeholder="Paste Book N+1 draft prose here (e.g. 'Day 50. Alice was born in 1992. Alice knew the vault key.')"></textarea>
-        <div class="actions">
-          <button id="audit-btn">Run Dry-Run Continuity Audit</button>
-          <span id="audit-status" class="muted"></span>
-        </div>
-      </div>
-
-      <div id="audit-results" class="card hidden"></div>
-    </section>
-  </main>
+  </div>
 
   <script src="app.js"></script>
 </body>
