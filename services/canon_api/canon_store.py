@@ -8,7 +8,16 @@ from pathlib import Path
 import sqlite3
 from typing import Any, Dict, List, Optional
 
-from shared.models import CanonicalConflict, CanonicalFact, CanonicalStatus, CanonLayer, EpistemicLevel, EpistemicPerspective, KnowledgeSnapshot
+from shared.models import (
+    CanonicalConflict,
+    CanonicalFact,
+    CanonicalStatus,
+    CanonLayer,
+    EpistemicLevel,
+    EpistemicPerspective,
+    ExtractedFragment,
+    KnowledgeSnapshot,
+)
 
 DEFAULT_SERIES_DIR = Path(os.environ.get("CANON_SERIES_DIR", "/app/data/series"))
 
@@ -48,6 +57,18 @@ def init_schema(conn: sqlite3.Connection) -> None:
             title TEXT NOT NULL,
             content_hash TEXT NOT NULL,
             created_at TEXT DEFAULT CURRENT_TIMESTAMP
+        );
+
+        CREATE TABLE IF NOT EXISTS fragments (
+            fragment_id TEXT PRIMARY KEY,
+            series_id TEXT NOT NULL,
+            artifact_id TEXT NOT NULL,
+            volume_number INTEGER NOT NULL DEFAULT 1,
+            chapter_number INTEGER NOT NULL DEFAULT 1,
+            line_start INTEGER NOT NULL DEFAULT 1,
+            line_end INTEGER NOT NULL DEFAULT 1,
+            excerpt TEXT NOT NULL,
+            content_hash TEXT NOT NULL
         );
 
         CREATE TABLE IF NOT EXISTS canonical_facts (
@@ -280,6 +301,99 @@ def save_conflicts(conn: sqlite3.Connection, conflicts: List[CanonicalConflict])
             ),
         )
     conn.commit()
+
+
+def list_all_series(base_dir: Path = DEFAULT_SERIES_DIR) -> List[Dict[str, Any]]:
+    if not base_dir.exists():
+        return []
+    results: List[Dict[str, Any]] = []
+    for db_file in sorted(base_dir.glob("*/canon.db")):
+        series_id = db_file.parent.name
+        conn = connect(series_id, base_dir)
+        try:
+            row = conn.execute("SELECT * FROM series WHERE series_id = ?", (series_id,)).fetchone()
+            if row:
+                results.append(dict(row))
+        finally:
+            conn.close()
+    return results
+
+
+def save_fragments(conn: sqlite3.Connection, series_id: str, fragments: List[ExtractedFragment]) -> None:
+    for frag in fragments:
+        conn.execute(
+            """
+            INSERT INTO fragments (
+                fragment_id, series_id, artifact_id, volume_number, chapter_number,
+                line_start, line_end, excerpt, content_hash
+            ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)
+            ON CONFLICT(fragment_id) DO UPDATE SET
+                excerpt = excluded.excerpt,
+                content_hash = excluded.content_hash
+            """,
+            (
+                frag.fragment_id,
+                series_id,
+                frag.artifact_id,
+                frag.volume_number,
+                frag.chapter_number,
+                frag.line_start,
+                frag.line_end,
+                frag.excerpt,
+                frag.content_hash,
+            ),
+        )
+    conn.commit()
+
+
+def list_fragments(conn: sqlite3.Connection, series_id: str) -> List[ExtractedFragment]:
+    rows = conn.execute(
+        "SELECT * FROM fragments WHERE series_id = ? ORDER BY volume_number, chapter_number, line_start",
+        (series_id,),
+    ).fetchall()
+    return [
+        ExtractedFragment(
+            fragment_id=r["fragment_id"],
+            artifact_id=r["artifact_id"],
+            volume_number=r["volume_number"],
+            chapter_number=r["chapter_number"],
+            line_start=r["line_start"],
+            line_end=r["line_end"],
+            excerpt=r["excerpt"],
+            content_hash=r["content_hash"],
+        )
+        for r in rows
+    ]
+
+
+def list_conflicts(conn: sqlite3.Connection, series_id: str) -> List[CanonicalConflict]:
+    rows = conn.execute(
+        "SELECT * FROM conflicts WHERE series_id = ? ORDER BY resolved, conflict_id",
+        (series_id,),
+    ).fetchall()
+    return [
+        CanonicalConflict(
+            conflict_id=r["conflict_id"],
+            series_id=r["series_id"],
+            conflict_type=r["conflict_type"],
+            severity=r["severity"],
+            description=r["description"],
+            existing_fact_id=r["existing_fact_id"],
+            incoming_fact_id=r["incoming_fact_id"],
+            requires_human_resolution=bool(r["requires_human_resolution"]),
+            resolved=bool(r["resolved"]),
+        )
+        for r in rows
+    ]
+
+
+def resolve_conflict(conn: sqlite3.Connection, series_id: str, conflict_id: str) -> bool:
+    cur = conn.execute(
+        "UPDATE conflicts SET resolved = 1 WHERE series_id = ? AND conflict_id = ?",
+        (series_id, conflict_id),
+    )
+    conn.commit()
+    return cur.rowcount > 0
 
 
 def export_series_markdown(conn: sqlite3.Connection, series_id: str) -> Optional[str]:

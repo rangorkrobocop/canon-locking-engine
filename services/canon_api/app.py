@@ -2,16 +2,19 @@
 
 from __future__ import annotations
 
-import json
+import os
 from typing import Any, Dict, List, Optional
 
 from fastapi import FastAPI, HTTPException
 from fastapi.responses import PlainTextResponse
+import httpx
 from pydantic import BaseModel, Field
 
 from services.canon_api import canon_laws, canon_store
 from shared.canon_contract import compute_canon_version, load_canon_schema, validate_n_plus_2_package
-from shared.models import AuditReport, CanonicalFact, CanonicalStatus, KnowledgeSnapshot
+from shared.models import AuditReport, CanonicalFact, CanonicalStatus, ExtractedFragment, KnowledgeSnapshot
+
+INGEST_API_URL = os.environ.get("INGEST_API_URL", "http://ingest-api:8103")
 
 app = FastAPI(title="Canon Engine — canon-api", version="0.1.0")
 
@@ -37,6 +40,15 @@ class PromoteFactRequest(BaseModel):
     explicit_human_approval: bool = False
 
 
+class IngestDraftRequest(BaseModel):
+    artifact_id: str
+    volume_number: int = 1
+    chapter_number: int = 1
+    text: str
+    audit_only: bool = False
+    mode: str = "auto"
+
+
 @app.get("/health")
 def health() -> Dict[str, Any]:
     schema = load_canon_schema()
@@ -45,6 +57,11 @@ def health() -> Dict[str, Any]:
         "service": "canon-api",
         "canon_version": compute_canon_version(schema),
     }
+
+
+@app.get("/api/series")
+def list_series() -> List[Dict[str, Any]]:
+    return canon_store.list_all_series()
 
 
 @app.post("/api/series")
@@ -83,10 +100,14 @@ def get_bible(series_id: str) -> Dict[str, Any]:
             raise HTTPException(status_code=404, detail=f"Series '{series_id}' not found.")
         facts = canon_store.list_facts(conn, series_id)
         snapshots = canon_store.list_snapshots(conn, series_id)
+        fragments = canon_store.list_fragments(conn, series_id)
+        conflicts = canon_store.list_conflicts(conn, series_id)
         return {
             "series": dict(series),
             "facts": [f.model_dump(mode="json") for f in facts],
             "knowledge_snapshots": [s.model_dump(mode="json") for s in snapshots],
+            "fragments": [fr.model_dump(mode="json") for fr in fragments],
+            "conflicts": [c.model_dump(mode="json") for c in conflicts],
         }
     finally:
         conn.close()
@@ -172,6 +193,94 @@ def promote_fact(series_id: str, req: PromoteFactRequest) -> Dict[str, Any]:
         fact.status = req.target_status
         canon_store.save_fact(conn, fact)
         return {"promoted": True, "fact_id": fact.fact_id, "status": fact.status.value}
+    finally:
+        conn.close()
+
+
+@app.post("/api/series/{series_id}/ingest")
+def ingest_manuscript(series_id: str, req: IngestDraftRequest) -> Dict[str, Any]:
+    conn = canon_store.connect(series_id)
+    try:
+        series = conn.execute("SELECT * FROM series WHERE series_id = ?", (series_id,)).fetchone()
+        if not series:
+            raise HTTPException(status_code=404, detail=f"Series '{series_id}' not found.")
+
+        try:
+            resp = httpx.post(
+                f"{INGEST_API_URL}/api/ingest/extract",
+                json={
+                    "series_id": series_id,
+                    "artifact_id": req.artifact_id,
+                    "volume_number": req.volume_number,
+                    "chapter_number": req.chapter_number,
+                    "text": req.text,
+                    "mode": req.mode,
+                },
+                timeout=30.0,
+            )
+            resp.raise_for_status()
+            extracted = resp.json()
+        except Exception as exc:
+            raise HTTPException(status_code=502, detail=f"ingest-api error: {exc}") from exc
+
+        fragments = [ExtractedFragment(**f) for f in extracted.get("fragments", [])]
+        facts = [CanonicalFact(**f) for f in extracted.get("facts", [])]
+        snapshots = [KnowledgeSnapshot(**s) for s in extracted.get("snapshots", [])]
+
+        if req.audit_only:
+            existing_facts = canon_store.list_facts(conn, series_id)
+            existing_snaps = canon_store.list_snapshots(conn, series_id)
+            report = canon_laws.audit_continuity(
+                series_id=series_id,
+                canon_version=series["canon_version"],
+                existing_facts=existing_facts,
+                incoming_facts=facts,
+                knowledge_snapshots=existing_snaps + snapshots,
+                simulated=True,
+            )
+            return {
+                "mode": "audit_dry_run",
+                "extractor": extracted.get("extractor", "deterministic"),
+                "fragments": [f.model_dump(mode="json") for f in fragments],
+                "extracted_facts": [f.model_dump(mode="json") for f in facts],
+                "extracted_snapshots": [s.model_dump(mode="json") for s in snapshots],
+                "report": report.model_dump(mode="json"),
+            }
+
+        canon_store.save_fragments(conn, series_id, fragments)
+        for fact in facts:
+            canon_store.save_fact(conn, fact)
+        for snap in snapshots:
+            canon_store.save_snapshot(conn, snap)
+
+        return {
+            "mode": "ingest_proposed",
+            "extractor": extracted.get("extractor", "deterministic"),
+            "saved_fragments": len(fragments),
+            "saved_facts": len(facts),
+            "saved_snapshots": len(snapshots),
+        }
+    finally:
+        conn.close()
+
+
+@app.get("/api/series/{series_id}/conflicts")
+def get_conflicts(series_id: str) -> List[Dict[str, Any]]:
+    conn = canon_store.connect(series_id)
+    try:
+        return [c.model_dump(mode="json") for c in canon_store.list_conflicts(conn, series_id)]
+    finally:
+        conn.close()
+
+
+@app.post("/api/series/{series_id}/conflicts/{conflict_id}/resolve")
+def resolve_conflict_endpoint(series_id: str, conflict_id: str) -> Dict[str, Any]:
+    conn = canon_store.connect(series_id)
+    try:
+        updated = canon_store.resolve_conflict(conn, series_id, conflict_id)
+        if not updated:
+            raise HTTPException(status_code=404, detail=f"Conflict '{conflict_id}' not found.")
+        return {"resolved": True, "conflict_id": conflict_id}
     finally:
         conn.close()
 
