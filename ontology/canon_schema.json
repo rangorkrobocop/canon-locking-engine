@@ -1,0 +1,99 @@
+{
+  "schema_name": "canon-locking-engine",
+  "schema_version": "1.0.0",
+  "canonical_statuses": {
+    "C": "Established Canon / Controlling Constraint",
+    "W": "Working (provisional date, window, or implementation)",
+    "P": "Proposed (suggested or extracted, not yet adopted)",
+    "O": "Open (intentionally unspecified fact or unresolved question)",
+    "V": "Verification Required (external fact needing verification)"
+  },
+  "epistemic_levels": {
+    "K": "Known (confirmed knowledge)",
+    "B": "Broad / Partial (incomplete or general awareness)",
+    "I": "Inference (unconfirmed assumption or suspicion)",
+    "U": "Unaware (no established knowledge)"
+  },
+  "epistemic_perspectives": [
+    "WORLD_TRUTH",
+    "NARRATOR",
+    "READER",
+    "CHARACTER"
+  ],
+  "source_hierarchy": [
+    "SCHEMA",
+    "PITCH",
+    "CHARACTER_BIBLE",
+    "DEV_SPEC",
+    "UNIFIED_BIBLE",
+    "ADOPTED_PROSE",
+    "WORKING_DRAFT"
+  ],
+  "sensitivity_levels": [
+    "public_to_chapter",
+    "future_spoiler",
+    "author_only"
+  ],
+  "object_types": {
+    "Series": {
+      "primary_key": "series_id",
+      "store": "canonflow:sqlite",
+      "sensitivity": "author_only"
+    },
+    "Volume": {
+      "primary_key": "volume_id",
+      "store": "canonflow:sqlite",
+      "sensitivity": "public_to_chapter"
+    },
+    "Character": {
+      "primary_key": "character_id",
+      "store": "canonflow:sqlite",
+      "sensitivity": "public_to_chapter"
+    },
+    "Location": {
+      "primary_key": "location_id",
+      "store": "canonflow:sqlite",
+      "sensitivity": "public_to_chapter"
+    },
+    "TimelineEvent": {
+      "primary_key": "event_id",
+      "store": "canonflow:sqlite",
+      "sensitivity": "public_to_chapter"
+    },
+    "CanonicalFact": {
+      "primary_key": "fact_id",
+      "store": "canonflow:sqlite",
+      "sensitivity": "public_to_chapter"
+    },
+    "KnowledgeState": {
+      "primary_key": "snapshot_id",
+      "store": "canonflow:sqlite",
+      "sensitivity": "public_to_chapter"
+    },
+    "RawArtifact": {
+      "primary_key": "artifact_id",
+      "store": "ingestflow:local",
+      "sensitivity": "author_only"
+    },
+    "ExtractedFragment": {
+      "primary_key": "fragment_id",
+      "store": "ingestflow:local",
+      "sensitivity": "public_to_chapter"
+    },
+    "CanonicalConflict": {
+      "primary_key": "conflict_id",
+      "store": "canonflow:sqlite",
+      "sensitivity": "author_only"
+    },
+    "SeriesSchema": {
+      "primary_key": "schema_id",
+      "store": "schemaflow:sqlite",
+      "sensitivity": "author_only"
+    },
+    "SchemaDeficitNote": {
+      "primary_key": "deficit_id",
+      "store": "schemaflow:sqlite",
+      "sensitivity": "author_only"
+    }
+  }
+}

@@ -1,0 +1,21 @@
+{
+  "schema_id": "generic-commercial-series-v1",
+  "name": "Generic Commercial Multi-Book Series Schema",
+  "version": "1.0.0",
+  "description": "Genre-agnostic series schema template separating enduring series rules from any specific archetype or world.",
+  "enduring_rules": [
+    "All character ages and elapsed timeline durations must remain arithmetically consistent across volumes.",
+    "A character cannot act on knowledge marked U (Unaware) at that point in the chronology.",
+    "Proposed [P] or Working [W] details never silently override Established Canon [C]."
+  ],
+  "tone_and_content_constraints": {
+    "allow_retcon_without_flag": false,
+    "require_n_plus_2_for_stage_3": true
+  },
+  "required_artifacts": {
+    "pitch": "[Series_Slug]_Approved_Pitch.md",
+    "character_bible": "[Series_Slug]_Character_Bible.md",
+    "development_spec_pattern": "[Volume_Title]_Development_Specification.md",
+    "unified_bible": "[Series_Slug]_Unified_Canonical_Reference_Bible.md"
+  }
+}

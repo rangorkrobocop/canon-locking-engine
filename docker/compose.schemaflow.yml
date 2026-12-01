@@ -1,0 +1,25 @@
+name: schemaflow
+
+services:
+  schema-registry:
+    image: canon-schema-registry:latest
+    container_name: schema-registry
+    ports:
+      - "${SCHEMA_PORT:-8102}:8102"
+    environment:
+      - SCHEMA_STORAGE_DIR=/app/data/schema
+    volumes:
+      - ${CANON_DATA_DIR:-~/data/canon-engine}/platform/schema:/app/data/schema
+      - ../ontology:/app/ontology:ro
+      - ../shared:/app/shared:ro
+      - ../services/schema_registry:/app/services/schema_registry:ro
+    networks:
+      canon-net:
+        aliases:
+          - schema-registry
+    restart: unless-stopped
+
+networks:
+  canon-net:
+    name: canon-net
+    external: true

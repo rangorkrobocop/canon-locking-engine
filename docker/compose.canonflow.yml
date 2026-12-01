@@ -1,0 +1,47 @@
+name: canonflow
+
+services:
+  canon-api:
+    image: canon-api:latest
+    container_name: canon-api
+    ports:
+      - "${CANON_API_PORT:-8101}:8101"
+    env_file:
+      - path: ../.env
+        required: false
+    environment:
+      - CANON_SERIES_DIR=/app/data/series
+      - SCHEMA_REGISTRY_URL=http://schema-registry:8102
+      - INGEST_API_URL=http://ingest-api:8103
+      - PHOENIX_COLLECTOR_ENDPOINT=http://phoenix:6006/v1/traces
+    volumes:
+      - ${CANON_DATA_DIR:-~/data/canon-engine}/series:/app/data/series
+      - ../ontology:/app/ontology:ro
+      - ../shared:/app/shared:ro
+      - ../services:/app/services:ro
+      - ../tests:/app/tests:ro
+    networks:
+      canon-net:
+        aliases:
+          - canon-api
+    restart: unless-stopped
+
+  canon-web-ui:
+    image: canon-web-ui:latest
+    container_name: canon-web-ui
+    depends_on:
+      - canon-api
+    ports:
+      - "${CANON_WEB_PORT:-8100}:80"
+    volumes:
+      - ../apps/web:/usr/share/nginx/html:ro
+    networks:
+      canon-net:
+        aliases:
+          - canon-web-ui
+    restart: unless-stopped
+
+networks:
+  canon-net:
+    name: canon-net
+    external: true

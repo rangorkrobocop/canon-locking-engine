@@ -1,0 +1,24 @@
+name: ingestflow
+
+services:
+  ingest-api:
+    image: canon-ingest-api:latest
+    container_name: ingest-api
+    ports:
+      - "${INGEST_PORT:-8103}:8103"
+    environment:
+      - INGEST_STORAGE_DIR=/app/data/ingest
+    volumes:
+      - ${CANON_DATA_DIR:-~/data/canon-engine}/platform/ingest:/app/data/ingest
+      - ../shared:/app/shared:ro
+      - ../services/ingest_api:/app/services/ingest_api:ro
+    networks:
+      canon-net:
+        aliases:
+          - ingest-api
+    restart: unless-stopped
+
+networks:
+  canon-net:
+    name: canon-net
+    external: true

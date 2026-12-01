@@ -1,0 +1,23 @@
+name: canon-observer
+
+services:
+  phoenix:
+    image: arizephoenix/phoenix:latest
+    container_name: canon-phoenix
+    ports:
+      - "${PHOENIX_PORT:-6106}:6006"
+      - "${PHOENIX_GRPC_PORT:-4417}:4317"
+    environment:
+      - PHOENIX_WORKING_DIR=/phoenix-data
+    volumes:
+      - ${CANON_DATA_DIR:-~/data/canon-engine}/observer/phoenix:/phoenix-data
+    networks:
+      canon-net:
+        aliases:
+          - phoenix
+    restart: unless-stopped
+
+networks:
+  canon-net:
+    name: canon-net
+    external: true
