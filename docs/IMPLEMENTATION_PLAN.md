@@ -2,7 +2,7 @@
 
 ## Goal Description
 Build the foundational **Canon Engine** architecture for multi-book fiction series continuity and stage-gated production, combining:
-1. **The Core Ontology & Data Contract** (generalized from `Jessica__framework` and `ai_coding_agent_project_brief.md`), including:
+1. **The Core Ontology & Data Contract** (generalized from `Jessica__framework` and `PRODUCT_SPEC.md`), including:
    - Strict source-of-truth hierarchy (`Series Schema` -> `Approved Pitch` -> `N+2 World Package` -> `Adopted Literary Material`).
    - Canonical status state machine (`[C]`, `[W]`, `[P]`, `[O]`, `[V]`) with no silent promotion to `[C]`.
    - Epistemic knowledge tracking (`K`, `B`, `I`, `U` across World Truth, Narrator, Reader, and Character Knowledge).

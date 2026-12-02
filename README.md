@@ -85,6 +85,6 @@ Open **`http://127.0.0.1:8100`** in your browser.
 ---
 
 ## Documentation
-- [ai_coding_agent_project_brief.md](ai_coding_agent_project_brief.md) — Product, market, and state-machine specification
+- [PRODUCT_SPEC.md](PRODUCT_SPEC.md) — Product, market, and state-machine specification
 - [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md) — Technical architecture and plane isolation invariants
 - [docs/IMPLEMENTATION_PLAN.md](docs/IMPLEMENTATION_PLAN.md) — Phased implementation plan

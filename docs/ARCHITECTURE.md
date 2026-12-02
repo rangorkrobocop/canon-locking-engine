@@ -2,7 +2,7 @@
 
 **Four-Plane Docker Microservice Architecture: Author Canon State + Schema Governance + Durable Ingestion + LLM Observability**
 
-> **Companion Documents:** See [ai_coding_agent_project_brief.md](../ai_coding_agent_project_brief.md) for product context and [IMPLEMENTATION_PLAN.md](IMPLEMENTATION_PLAN.md) for phased execution milestones.
+> **Companion Documents:** See [PRODUCT_SPEC.md](../PRODUCT_SPEC.md) for product context and [IMPLEMENTATION_PLAN.md](IMPLEMENTATION_PLAN.md) for phased execution milestones.
 
 ---
 
